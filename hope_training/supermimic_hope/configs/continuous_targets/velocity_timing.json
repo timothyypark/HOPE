@@ -1,0 +1,43 @@
+{
+  "run_name": "target_velocity_timing",
+  "wm_refit_iterations": 200,
+  "task": {
+    "midstroke_probability": 0.0,
+    "target_noise": 0.0,
+    "target_error": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "target_refine_tts": [
+      0.0,
+      0.0
+    ],
+    "target_updates": {
+      "enabled": true,
+      "period_steps": 1,
+      "delay_steps": 0,
+      "jitter_steps": 0,
+      "dropout_probability": 0.0,
+      "max_source_age_s": 0.06,
+      "freeze_before_s": 0.04,
+      "position_std": [
+        0.0,
+        0.02,
+        0.02
+      ],
+      "velocity_std": [
+        0.08,
+        0.08,
+        0.08
+      ],
+      "time_std_s": 0.015,
+      "correlation_s": 0.08,
+      "white_fraction": 0.2,
+      "velocity_position_correlation": 0.3,
+      "noise_floor_fraction": 0.1,
+      "convergence_horizon_s": 0.35,
+      "convergence_cap_s": 0.45
+    }
+  }
+}

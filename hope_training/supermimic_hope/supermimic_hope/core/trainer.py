@@ -7,6 +7,7 @@ import copy
 import json
 import math
 import time
+from datetime import datetime
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -190,9 +191,11 @@ class Trainer:
     # ------------------------------------------------------------------ loop
     def train(self):
         cfg = self.cfg
-        out = Path(cfg.out or f"logs/supermimic/{time.strftime('%Y-%m-%d_%H-%M-%S')}_{cfg.run_name}")
-        out.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S_%f')
+        out = Path(cfg.out or f"logs/supermimic/{stamp}_{cfg.run_name}")
+        out.mkdir(parents=True, exist_ok=False)
         (out / "config.json").write_text(json.dumps(asdict(cfg), indent=2))
+        (out / "run_provenance.json").write_text(json.dumps(getattr(self, "run_provenance", {}), indent=2))
         (out / "physics_receipt.json").write_text(json.dumps(self.sim.receipt, indent=2))
         writer = None
         try:
@@ -272,13 +275,14 @@ class Trainer:
             critic=self.critic.state_dict(), dynamics=self.f.state_dict(),
             opt_pi=self.pi.opt_pi.state_dict(), opt_v=self.pi.opt_v.state_dict(), opt_wm=self.wm.opt.state_dict(),
             config=asdict(self.cfg), task_state=self.task.state_dict(),
+            target_tape_schema=1, provenance=getattr(self, "run_provenance", {}),
         )
         tmp = Path(str(path) + ".tmp")
         torch.save(payload, tmp)
         tmp.replace(path)
 
     def load(self, path):
-        payload = torch.load(path, map_location=self.cfg.device, weights_only=False)
+        payload = torch.load(path, map_location=self.cfg.device, weights_only=True)
         if payload.get("format") != "supermimic_hope_core_v1":
             raise ValueError(f"{path} is not a supermimic_hope core checkpoint")
         self.actor.load_state_dict(payload["actor"])
@@ -308,6 +312,13 @@ class Trainer:
                             entry[name] = torch.cat((value, torch.zeros((*value.shape[:-1], new[-1] - value.shape[-1]), dtype=value.dtype, device=value.device)), -1)
             opt.load_state_dict(state)
         self.task.load_state_dict(payload.get("task_state", {}))
+        # Loading is a new collection stream, not an exact simulator/replay resume.
+        # Rebuild the initial observation after restoring per-world encoder offsets.
+        self.task.reset(torch.arange(self.cfg.num_envs, device=self.cfg.device), initial=True)
+        self.ctx = self.task.context()
+        self.q_prev = self.task.q0.clone()
+        frame = self.task.frame(self.sim.state(), self.a_prev, self.task.tape(), noise=True)
+        self.history = frame[:, None].repeat(1, self.cfg.frames, 1)
         self.iteration = int(payload["iteration"])
         self.resumed_at = self.iteration
         return payload

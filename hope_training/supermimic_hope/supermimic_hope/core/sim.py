@@ -12,14 +12,19 @@ from pathlib import Path
 
 from dataclasses import dataclass, field
 
-import mujoco
-import mujoco_warp as mjw
 import numpy as np
 import torch
-import warp as wp
 
 from .. import a3
 from .dynamics import NJ, STATE
+
+
+def _load_runtime():
+    # Configuration and target-stream CPU tests do not need the CUDA simulator.
+    global mujoco, mjw, wp
+    import mujoco
+    import mujoco_warp as mjw
+    import warp as wp
 
 
 @dataclass
@@ -94,6 +99,7 @@ RIGHT_ARM_BODIES = ("right_shoulder_pitch_Link", "right_shoulder_roll_Link", "ri
 
 class WarpSim:
     def __init__(self, num_envs: int, device: str, cfg: SimCfg | None = None, seed: int = 0, capture: bool = True):
+        _load_runtime()
         self.N, self.device, self.cfg = num_envs, torch.device(device), cfg or SimCfg()
         wp.config.quiet = True
         self.model, self.receipt = a3.build_model()

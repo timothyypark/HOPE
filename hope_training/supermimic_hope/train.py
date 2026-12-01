@@ -8,7 +8,8 @@ Any ``TrainCfg`` field can be set as ``key=value``; nested ones as ``learn.batch
 
 from __future__ import annotations
 
-import dataclasses
+from dataclasses import asdict
+import hashlib
 import json
 import os
 import sys
@@ -21,36 +22,37 @@ if deps.is_dir():
     sys.path.insert(0, str(deps))
 
 
-def apply_overrides(cfg, args):
-    for arg in args:
-        key, _, raw = arg.partition("=")
-        if not _:
-            raise SystemExit(f"expected key=value, got {arg!r}")
-        node, parts = cfg, key.split(".")
-        for name in parts[:-1]:
-            node = getattr(node, name)
-        if not hasattr(node, parts[-1]):
-            raise SystemExit(f"unknown setting {key!r}")
-        current = getattr(node, parts[-1])
-        try:
-            value = json.loads(raw)
-        except json.JSONDecodeError:
-            value = raw
-        if isinstance(current, tuple) and isinstance(value, list):
-            value = tuple(value)
-        if isinstance(current, float) and isinstance(value, int) and not isinstance(value, bool):
-            value = float(value)
-        if current is not None and value is not None and not isinstance(value, type(current)):
-            raise SystemExit(f"{key}: expected {type(current).__name__}, got {raw!r}")
-        setattr(node, parts[-1], value)
-    return cfg
+from supermimic_hope.core.run_config import apply_overrides, file_sha256, preflight, resolve_launch
 
 
 def main(argv=None):
     from supermimic_hope.core.trainer import TrainCfg, Trainer
 
-    cfg = apply_overrides(TrainCfg(), sys.argv[1:] if argv is None else argv)
+    args = list(sys.argv[1:] if argv is None else argv)
+    dry_run, check = "--dry-run" in args, "--preflight" in args
+    args = [a for a in args if a not in {"--dry-run", "--preflight"}]
+    cfg, receipt = resolve_launch(TrainCfg(), args)
+    receipt["source_files_sha256"] = {
+        str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in sorted([ROOT / "train.py", *ROOT.glob("supermimic_hope/**/*.py")])}
+    snapshot = ROOT.parents[1] / "SOURCE_SNAPSHOT.json"
+    if snapshot.is_file():
+        receipt["source_snapshot"] = json.loads(snapshot.read_text())
+    if dry_run:
+        print(json.dumps({"config": asdict(cfg), "provenance": receipt}, indent=2))
+        return 0
+    report = preflight(cfg, ROOT)
+    if check:
+        print(json.dumps(report, indent=2))
+        return 0 if report["ready"] else 2
+    if not report["ready"]:
+        raise SystemExit("Training inputs are not ready:\n" + json.dumps(report, indent=2))
+    if cfg.out and Path(cfg.out).exists():
+        raise SystemExit("Use a new output directory; existing training runs are never overwritten")
+    receipt["asset_files_sha256"] = {p: file_sha256(p) for p in report["required_files"]}
+    receipt["preflight"] = report
     trainer = Trainer(cfg)
+    trainer.run_provenance = receipt
     if cfg.resume:
         trainer.load(cfg.resume)
     out = trainer.train()
@@ -58,4 +60,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -34,6 +34,7 @@ from .fk import Kinematics
 from .rotations import quat_exp, quat_from_yaw, quat_mul, quat_to_matrix
 from .stroke_window import projected_range_excess
 from .tracking import TRACK_WEIGHTS, soft_termination, termination_error, tracking_terms
+from .target_stream import TargetStream, TargetStreamCfg
 
 WBT = Path(__file__).resolve().parents[3] / "whole_body_tracking"
 FAMILIES = ("stand_forehand", "stand_backhand", "step_forehand", "step_backhand")
@@ -49,6 +50,9 @@ IDLE_POS, IDLE_VEL, IDLE_TTS, HOLD_TTS = (0.465, -0.5975, 1.11), (1.925, 0.0, 0.
 
 @dataclass
 class TaskCfg:
+    # Opt-in delivery-aware position/velocity/deadline stream. Legacy corruption
+    # remains byte-compatible when disabled. This does not alter task truth.
+    target_updates: TargetStreamCfg = field(default_factory=TargetStreamCfg)
     assets: str = "assets/wide_stroke_v26_urdf2_plane058_20261110"
     episode_steps: int = 2000  # 40 s
     # preparation leads per family (minimum T, complete L), seconds
@@ -967,6 +971,12 @@ class FourStrokeTask:
         self._refine_error = torch.tensor(cfg.target_refine_error, **f32)
         self._yz = torch.tensor((0.0, 1.0, 1.0), **f32)
         self._tape = None
+        self._target_tick = 0
+        self._target_stream = None
+        if cfg.target_updates.enabled:
+            if max(cfg.target_error) > 0 or max(cfg.target_refine_tts) > 0:
+                raise ValueError("target_updates replaces legacy target_error/target_refine_tts; disable those first")
+            self._target_stream = TargetStream(N, dev, self.dt, cfg.target_updates, seed=seed + 1009)
         self._idle_pos, self._idle_vel = torch.tensor(IDLE_POS, **f32), torch.tensor(IDLE_VEL, **f32)
         # Device constants: nothing may be copied from the host inside a captured update.
         self._mocap_noise = torch.tensor(cfg.mocap_noise, **f32)
@@ -1126,9 +1136,12 @@ class FourStrokeTask:
             self.rt_at[ids] = torch.where(on, STRIKE_FRAME - old.long(), torch.full_like(self.k[ids], -1))
             self.rt_ticks[ids] = torch.where(on, ticks.long(), torch.zeros_like(self.k[ids]))
             self.rt_amp[ids], self.rt_from[ids] = 0.0, 0.0
+        if self._target_stream is not None:
+            self._target_stream.reset(ids)
 
     def advance(self):
         """One control tick of the exogenous rally clock."""
+        self._target_tick += 1
         cfg = self.cfg
         held = self.hold > 0
         self.hold = (self.hold - 1).clamp(min=0)
@@ -1466,7 +1479,25 @@ class FourStrokeTask:
             )
             if self.timing_aim is not None:
                 self._tape["timing_aim"] = self.timing_aim[row]
+            if self._target_stream is not None:
+                self._apply_target_updates(self._tape)
         return self._tape
+
+    def _apply_target_updates(self, tape):
+        """Deliver a goal once per tick; true tpos/tvel/tts/ref stay untouched."""
+        active = ~tape["idle"].bool() & ~tape["in_hold"].bool()
+        value = self._target_stream.observe(
+            self._target_tick, tape["tpos"] + self.target_bias, tape["tvel"], tape["tts"], active)
+        available = active & value["available"]
+        waiting = active & ~value["available"]
+        for key, field_name, idle in (("obs_tpos", "position", self._idle_pos),
+                                      ("obs_tvel", "velocity", self._idle_vel)):
+            view = torch.where(waiting[:, None], idle[None], tape[key])
+            tape[key] = torch.where(available[:, None], value[field_name], view)
+        view_tts = torch.where(waiting, torch.full_like(tape["tts"], IDLE_TTS), tape["obs_tts"])
+        tape["obs_tts"] = torch.where(available, value["tts"], view_tts)
+        for key in ("shot", "revision", "source_tick", "delivery_tick", "source_age_s", "updated", "available"):
+            tape["target_" + key] = value[key]
 
     def timed_out(self):
         return self.ep_step >= self.cfg.episode_steps
@@ -1879,6 +1910,8 @@ class FourStrokeTask:
                     "torque", "torque_stroke", "stroke_ticks", "beyond"):
             m[key].zero_()
         m["terms"], m["steps"] = {}, 0
+        if self._target_stream is not None:
+            out.update(self._target_stream.metrics())
         return out
 
     def state_dict(self):

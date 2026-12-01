@@ -20,7 +20,6 @@ import hashlib
 import re
 from pathlib import Path
 
-import mujoco
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[3]
@@ -59,6 +58,8 @@ SOLE_SPHERE = re.compile(r"(left|right)_foot\d+_collision")
 
 
 def build_model(xml: Path = GATE3_XML, check_sha: bool = True) -> tuple[mujoco.MjModel, dict]:
+    import mujoco
+
     raw = Path(xml).read_bytes()
     sha = hashlib.sha256(raw).hexdigest()
     if check_sha and sha != GATE3_XML_SHA256:

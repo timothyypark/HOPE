@@ -49,9 +49,22 @@ class Tape:
         last = (first + length - 1) % self.T
         episode = self.data["episode"]
         valid = episode[first, env] == episode[last, env]
-        # Valid candidates first, without a host round trip (episodes are long,
-        # so far more than half of the candidates are valid).
-        pick = torch.argsort((~valid).int(), stable=True)[:batch]
+        # Sampling may encounter short episodes or many boundaries. Never fill
+        # the batch with invalid windows just because too few candidates passed.
+        candidates = valid.nonzero().flatten()
+        if not len(candidates):
+            # Rare fallback: unlucky random candidates must not stop a run if
+            # another legal window exists. This path is outside CUDA capture.
+            ages = torch.arange(self.size - length + 1, device=self.device)
+            firsts = (self.ptr - self.size + ages) % self.T
+            lasts = (firsts + length - 1) % self.T
+            choices = (episode[firsts] == episode[lasts]).nonzero()
+            if not len(choices):
+                raise ValueError("no replay windows fit within one episode; collect longer episodes")
+            pick = torch.randint(len(choices), (batch,), device=self.device)
+            age, env = choices[pick].unbind(1)
+            return firsts[age], env, age
+        pick = candidates[torch.arange(batch, device=self.device) % len(candidates)]
         return first[pick], env[pick], age[pick]
 
     def sample(self, batch, length, keys=None, history=0, history_key="frame"):
