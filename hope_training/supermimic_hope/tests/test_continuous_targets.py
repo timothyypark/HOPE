@@ -1,8 +1,11 @@
 """CPU PyTorch tests; no FT89 checkpoint, motion assets, MuJoCo or CUDA required."""
 from dataclasses import asdict
 import copy
+import json
+import os
 from pathlib import Path
 import tempfile
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -134,6 +137,50 @@ class StreamTests(unittest.TestCase):
 
 
 class LaunchTests(unittest.TestCase):
+    def recipe(self, name):
+        root = Path(__file__).resolve().parents[1]
+        r = subprocess.run(["bash", str(root / name)], capture_output=True, text=True, check=True,
+                           env={**os.environ, "SUPERMIMIC_PYTHON": "echo"})
+        script, *args = r.stdout.split()
+        self.assertEqual(script, "train.py")
+        return root, args
+
+    def test_scratch_wrapper_reuses_main_recipe_and_starts_without_weights(self):
+        root, args = self.recipe("train_continuous.sh")
+        self.assertIn("--from-scratch", args)
+        with patch("torch.load") as load:
+            cfg, receipt = resolve_launch(TrainCfg(), [a for a in args if a != "--from-scratch"], from_scratch=True)
+            load.assert_not_called()
+        self.assertIsNone(cfg.resume)
+        self.assertIsNone(receipt["parent_checkpoint"])
+        self.assertIn("random actor", receipt["initialization"])
+        self.assertTrue(cfg.task.target_updates.enabled)
+        self.assertEqual(cfg.ema_decay, .999)
+        self.assertEqual(cfg.task.side_bounds, (-.68, -.34, .44))
+        self.assertFalse(cfg.task.direct_rate_zero_at_limit)
+        self.assertEqual(cfg.task.extra_probability, .6)
+
+    def test_from_scratch_rejects_checkpoint_before_loading_it(self):
+        with patch("torch.load") as load:
+            with self.assertRaisesRegex(ValueError, "from-scratch"):
+                resolve_launch(TrainCfg(), ["resume=/does/not/exist/model.pt"], from_scratch=True)
+            load.assert_not_called()
+
+    def test_latest_release_recipe_matches_saved_settings(self):
+        root, args = self.recipe("train_ft48.sh")
+        cfg, receipt = resolve_launch(TrainCfg(), args, from_scratch=True)
+        saved = json.loads((root / "configs/ft48_137000.json").read_text())
+        def compare(want, got, path=""):
+            for key, value in want.items():
+                if not path and key in {"resume", "max_iterations", "run_name"}:
+                    continue
+                if isinstance(value, dict):
+                    compare(value, got[key], path + key + ".")
+                else:
+                    observed = list(got[key]) if isinstance(got[key], tuple) else got[key]
+                    self.assertEqual(observed, value, path + key)
+        compare(saved, asdict(cfg))
+
     def checkpoint(self, directory):
         cfg = asdict(TrainCfg())
         cfg.update(frames=5, actor_hidden=[64, 32], out="parent-output", resume="old-parent.pt")

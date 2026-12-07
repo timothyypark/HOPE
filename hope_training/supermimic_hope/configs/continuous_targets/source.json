@@ -1,0 +1,11 @@
+{
+  "upstream_repository": "hitchopen/HOPE",
+  "upstream_branch": "main",
+  "upstream_commit": "3f1163f7b5db27be8afbfe0a97a685d8c61d5a9d",
+  "checked_on": "2026-12-06",
+  "training_recipe": "train_ft48.sh",
+  "algorithm": "SuperMimic on MuJoCo-Warp and PyTorch",
+  "initialization": "random actor, critic, world model and fresh optimizers",
+  "checkpoint_required": false,
+  "note": "Integration manifest, not a TrainCfg preset. No changes are published to hitchopen/HOPE."
+}

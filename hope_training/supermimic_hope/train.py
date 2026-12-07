@@ -30,11 +30,13 @@ def main(argv=None):
 
     args = list(sys.argv[1:] if argv is None else argv)
     dry_run, check = "--dry-run" in args, "--preflight" in args
-    args = [a for a in args if a not in {"--dry-run", "--preflight"}]
-    cfg, receipt = resolve_launch(TrainCfg(), args)
+    from_scratch = "--from-scratch" in args
+    args = [a for a in args if a not in {"--dry-run", "--preflight", "--from-scratch"}]
+    cfg, receipt = resolve_launch(TrainCfg(), args, from_scratch=from_scratch)
     receipt["source_files_sha256"] = {
         str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
-        for p in sorted([ROOT / "train.py", *ROOT.glob("supermimic_hope/**/*.py")])}
+        for p in sorted([ROOT / "train.py", *ROOT.glob("train*.sh"), *ROOT.glob("supermimic_hope/**/*.py")])}
+    receipt["upstream_training_source"] = json.loads((ROOT / "configs/continuous_targets/source.json").read_text())
     snapshot = ROOT.parents[1] / "SOURCE_SNAPSHOT.json"
     if snapshot.is_file():
         receipt["source_snapshot"] = json.loads(snapshot.read_text())

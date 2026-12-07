@@ -83,7 +83,7 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
-def resolve_launch(defaults, args):
+def resolve_launch(defaults, args, *, from_scratch=False):
     """Restore embedded checkpoint config -> explicit config -> preset -> CLI.
 
     This resumes model/optimizer state with fresh simulator/history/replay/RNG.
@@ -100,6 +100,8 @@ def resolve_launch(defaults, args):
             ordinary.append(arg)
     cfg, parent, checkpoint = defaults, None, None
     resume = special.get("resume")
+    if from_scratch and resume and resume != "null":
+        raise ValueError("--from-scratch cannot load resume=; start without a checkpoint")
     if resume and resume != "null":
         path = Path(resume).expanduser().resolve()
         checkpoint = torch.load(path, map_location="cpu", weights_only=True)
@@ -148,10 +150,13 @@ def resolve_launch(defaults, args):
             if mismatch:
                 raise ValueError(f"resume architecture mismatch: {key}")
     receipt = {"schema_version": 1, "parent_checkpoint": parent, "overrides": ordinary,
+               "algorithm": "SuperMimic: learned dynamics and policy backpropagation through imagined rollouts",
+               "initialization": "checkpoint model/optimizer continuation" if parent else "random actor, critic and world model; fresh optimizers",
+               "from_scratch_requested": from_scratch,
                "configuration_files": {key: {"path": str(Path(special[key]).resolve()),
                                              "sha256": file_sha256(special[key])}
                                        for key in ("config", "preset") if key in special},
-               "collection_resume": "fresh simulator, RNG, history and replay; model/optimizer continuation only"}
+               "collection_resume": "fresh simulator, RNG, history and replay; model/optimizer continuation only" if parent else "new simulator, RNG, history and replay; no checkpoint loaded"}
     return cfg, receipt
 
 
