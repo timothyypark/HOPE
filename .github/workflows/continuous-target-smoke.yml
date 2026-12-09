@@ -1,0 +1,201 @@
+name: Continuous target cloud smoke
+on:
+  push:
+    branches: [codex/continuous-target-training]
+    paths:
+      - ".github/workflows/continuous-target-smoke.yml"
+      - "hope_training/supermimic_hope/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: continuous-target-cloud-smoke
+  cancel-in-progress: true
+jobs:
+  cpu-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GIT_LFS_SKIP_SMUDGE: "1"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    defaults:
+      run:
+        working-directory: hope_training/supermimic_hope
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          sparse-checkout: |
+            hope_training/supermimic_hope
+            hope_training/whole_body_tracking/assets/wide_stroke_v26_urdf2_plane058_20261110
+            a3_deploy/A3_MuJoCo_Sim/aimrt_mujoco_sim/src/models/bin/cfg/model/a3_pingpong
+            a3_deploy/a3_deploy_example/models/foxglove_policies/model137000/ft48_137000
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU test dependencies
+        id: deps
+        run: |
+          python -m pip install torch==2.7.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy==1.26.4 scipy pytest==9.2.0 pyyaml onnx==1.20.1 onnxruntime==1.23.2 mujoco==3.5.0 mujoco-warp==3.5.0.2 warp-lang==1.12.0
+          mkdir -p artifacts/cloud-smoke
+      - name: Fetch published motion, robot and policy assets
+        id: assets
+        run: |
+          git lfs install --local
+          git lfs pull --include="hope_training/whole_body_tracking/assets/wide_stroke_v26_urdf2_plane058_20261110/*,hope_training/supermimic_hope/assets/*,a3_deploy/A3_MuJoCo_Sim/aimrt_mujoco_sim/src/models/bin/cfg/model/a3_pingpong/**,a3_deploy/a3_deploy_example/models/foxglove_policies/model137000/ft48_137000/**"
+      - name: Record cloud environment
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, platform, subprocess, sys
+          from pathlib import Path
+          import torch, mujoco, onnx, onnxruntime, warp
+          r = dict(platform=platform.platform(), python=sys.version, torch=torch.__version__,
+                   mujoco=mujoco.__version__, onnx=onnx.__version__, onnxruntime=onnxruntime.__version__,
+                   warp=warp.__version__, cuda_available=torch.cuda.is_available(),
+                   commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+                   execution="GitHub-hosted Ubuntu cloud runner")
+          Path("artifacts/cloud-smoke/environment.json").write_text(json.dumps(r,indent=2))
+          print(json.dumps(r,indent=2))
+          PY
+      - name: Full CPU, real MuJoCo and ONNX regression suite
+        if: always()
+        run: python -m pytest -ra -q tests --junitxml=artifacts/cloud-smoke/pytest.xml | tee artifacts/cloud-smoke/pytest.log
+      - name: Scratch launch, configuration and expected CUDA gate
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          out=Path("artifacts/cloud-smoke")
+          env={**os.environ,"SUPERMIMIC_PYTHON":"python"}
+          records={}
+          for name in ("baseline","position","velocity_timing","delivery_noise"):
+              cmd=["bash","train_continuous.sh","--dry-run",f"preset=configs/continuous_targets/{name}.json",
+                   "num_envs=128","learn.batch=128","learn.wm_batch=128"]
+              p=subprocess.run(cmd,env=env,text=True,capture_output=True,check=True)
+              r=json.loads(p.stdout)
+              assert r["config"]["resume"] is None and r["provenance"]["parent_checkpoint"] is None
+              assert r["provenance"]["from_scratch_requested"]
+              (out/f"resolved_{name}.json").write_text(p.stdout)
+              records[name]="PASS: fresh weights and resolved recipe"
+          p=subprocess.run(["bash","train_continuous.sh","--preflight","num_envs=128"],env=env,text=True,capture_output=True)
+          r=json.loads(p.stdout); (out/"preflight.json").write_text(p.stdout)
+          assert not r["missing_files"] and not r["lfs_pointers_without_payloads"], r
+          assert all(r["dependencies"].values()), r
+          assert p.returncode==(0 if r["cuda_available"] else 2)
+          records["CUDA_training"]="available" if r["cuda_available"] else "NOT RUN: no CUDA on this runner; readiness gate correctly blocked training"
+          p=subprocess.run(["bash","train_continuous.sh","--dry-run","resume=/does-not-exist.pt"],env=env,text=True,capture_output=True)
+          assert p.returncode!=0 and "from-scratch" in p.stderr
+          records["checkpoint_rejection"]="PASS"
+          (out/"launch_checks.json").write_text(json.dumps(records,indent=2))
+          print(json.dumps(records,indent=2))
+          PY
+      - name: Policy learning smoke at three update cutoffs
+        if: always()
+        run: |
+          python tools/continuous_targets_smoke.py --freeze-before-s 0.04 --out artifacts/cloud-smoke/cutoff_40ms
+          python tools/continuous_targets_smoke.py --freeze-before-s 0.02 --out artifacts/cloud-smoke/cutoff_20ms
+          python tools/continuous_targets_smoke.py --freeze-before-s 0.0 --out artifacts/cloud-smoke/cutoff_0ms
+      - name: Jitter, jumps, delay, reordering, loss and expiry stress
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, torch
+          from pathlib import Path
+          from supermimic_hope.core.target_stream import TargetStream, TargetStreamCfg
+          torch.set_num_threads(1)
+          scenarios={
+              "correlated_jitter":dict(position_std=(0,.02,.02)),
+              "velocity_timing":dict(velocity_std=(.08,.08,.08),time_std_s=.015),
+              "delay_loss":dict(delay_steps=1,jitter_steps=1,dropout_probability=.02),
+              "reordering":dict(jitter_steps=5,max_source_age_s=.06),
+              "expired_sources":dict(delay_steps=4,max_source_age_s=.02),
+              "total_loss":dict(dropout_probability=1.0),
+              "large_jumps":dict(position_std=(.1,.1,.1),velocity_std=(.4,.4,.4),time_std_s=.06)}
+          results=[]; dt=.02; n=16
+          for label,kw in scenarios.items():
+              for cutoff in (.04,.02,0.):
+                  for seed in (3,19):
+                      s=TargetStream(n,"cpu",dt,TargetStreamCfg(enabled=True,freeze_before_s=cutoff,**kw),seed)
+                      prev=None; updates=0
+                      for tick in range(300):
+                          if tick and tick%100==0: s.reset(torch.arange(n))
+                          p=torch.tensor([.555,-.35,1.1]).repeat(n,1)
+                          if label=="large_jumps" and tick%100>=30: p[:,1]+=.2
+                          v=torch.tensor([2.,0.,0.]).repeat(n,1)
+                          t=torch.full((n,),(65-tick%100)*dt)
+                          saved=[x.clone() for x in (p,v,t)]
+                          r=s.observe(tick,p,v,t,torch.ones(n,dtype=torch.bool))
+                          for a,b in zip((p,v,t),saved): torch.testing.assert_close(a,b)
+                          assert torch.isfinite(r["position"]).all() and torch.isfinite(r["velocity"]).all() and torch.isfinite(r["tts"]).all()
+                          assert (r["source_tick"]<=tick).all()
+                          if prev is not None:
+                              same=r["shot"]==prev["shot"]
+                              assert (r["revision"][same]>=prev["revision"][same]).all()
+                              held=same&r["available"]&~r["updated"]
+                              torch.testing.assert_close(r["tts"][held],prev["tts"][held]-dt,atol=2e-6,rtol=0)
+                          if label in ("total_loss","expired_sources"): assert not r["available"].any()
+                          updates+=int(r["updated"].sum()); prev=r
+                      results.append(dict(scenario=label,cutoff_s=cutoff,seed=seed,vector_ticks=300,applied=updates,metrics=s.metrics()))
+          Path("artifacts/cloud-smoke/target_stress.json").write_text(json.dumps(results,indent=2))
+          print(f"PASS: {len(results)} scenarios; {len(results)*300} vector ticks; {len(results)*300*n} environment ticks")
+          print("These are stream/protocol checks, not learned physical robustness scores.")
+          PY
+      - name: Learned dynamics, policy gradients and checkpoint round trip
+        if: always()
+        run: |
+          python - <<'PY'
+          import copy, json, torch
+          from pathlib import Path
+          from supermimic_hope.core.dynamics import Dynamics
+          from supermimic_hope.core.learners import LearnCfg, PolicyLearner, WorldModelLearner
+          from supermimic_hope.core.nets import Actor,Critic
+          from tools.continuous_targets_smoke import collect_fixture,policy_batch
+          torch.set_num_threads(1)
+          task,actor,plant,replay,trace=collect_fixture()
+          f=Dynamics(1,hidden=(32,)); critic=Critic(75,(16,))
+          cfg=LearnCfg(horizon=4,batch=8,wm_window=4,wm_batch=8,wm_batches=1,critic_epochs=1,critic_minibatches=1)
+          wm=WorldModelLearner(f,cfg,capture=False)
+          b=replay.sample(8,4); q=b["qcmd_prev"][:,1:]
+          q=torch.cat((q,q[:,-1:]),1)
+          f.update_normalization(b["s"].flatten(0,1),q.flatten(0,1))
+          batch=dict(s=b["s"][None],qdes=q[None],ctx=torch.zeros(1,8,1))
+          for _ in range(3): m=wm.update(batch); assert all(torch.isfinite(x).all() for x in m.values())
+          pi=PolicyLearner(actor,critic,f,task,cfg,capture=False)
+          before=torch.cat([p.detach().flatten() for p in actor.parameters()]).clone()
+          m=pi.update(policy_batch(task,replay)); assert all(torch.isfinite(x).all() for x in m.values())
+          after=torch.cat([p.detach().flatten() for p in actor.parameters()])
+          delta=float((after-before).norm()); assert delta>0
+          path=Path("artifacts/cloud-smoke/fixture_checkpoint.pt")
+          torch.save(dict(actor=actor.state_dict(),critic=critic.state_dict(),dynamics=f.state_dict(),
+                          opt_pi=pi.opt_pi.state_dict(),opt_v=pi.opt_v.state_dict(),opt_wm=wm.opt.state_dict()),path)
+          saved=torch.load(path,map_location="cpu",weights_only=True)
+          restored=Actor(10,(32,16)); restored.load_state_dict(saved["actor"])
+          x=torch.randn(3,10,110)
+          torch.testing.assert_close(actor(x),restored(x),atol=0,rtol=0)
+          restored_f=Dynamics(1,hidden=(32,)); restored_f.load_state_dict(saved["dynamics"])
+          restored_wm=WorldModelLearner(restored_f,cfg,capture=False);restored_wm.opt.load_state_dict(saved["opt_wm"])
+          m=restored_wm.update(batch); assert all(torch.isfinite(x).all() for x in m.values())
+          result=dict(status="PASS",world_model_updates=4,policy_updates=1,actor_parameter_delta=delta,
+                      checkpoint_round_trip="exact actor parity and resumed world-model optimizer update",
+                      scope="synthetic fixture data; production networks and learners; no humanoid skill claim")
+          Path("artifacts/cloud-smoke/learning_roundtrip.json").write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          PY
+      - name: Compilation and shell syntax
+        if: always()
+        run: |
+          python -m compileall -q train.py supermimic_hope tools tests
+          bash -n train_continuous.sh train_ft48.sh
+      - name: Upload cloud test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: continuous-target-cloud-smoke
+          path: hope_training/supermimic_hope/artifacts/cloud-smoke/
+          retention-days: 14
