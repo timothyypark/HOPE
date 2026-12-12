@@ -1,0 +1,233 @@
+{
+  "delayed": {
+    "contact": 822,
+    "legal": 739,
+    "gains": 0,
+    "losses": 0,
+    "pos_rows": 0,
+    "vel_rows": 0,
+    "saturated": 0,
+    "step": [
+      0.1607,
+      0.2594
+    ],
+    "acc": [
+      62.0619,
+      284.4905
+    ],
+    "jerk": [
+      2120.3477,
+      24278.8757
+    ]
+  },
+  "zero": {
+    "contact": 824,
+    "legal": 738,
+    "gains": 0,
+    "losses": 1,
+    "pos_rows": 732,
+    "vel_rows": 705,
+    "saturated": 0,
+    "step": [
+      0.1599,
+      0.2594
+    ],
+    "acc": [
+      61.3551,
+      262.6955
+    ],
+    "jerk": [
+      2215.4074,
+      22837.6242
+    ]
+  },
+  "B": {
+    "contact": 812,
+    "legal": 744,
+    "gains": 13,
+    "losses": 8,
+    "pos_rows": 5,
+    "vel_rows": 5,
+    "saturated": 0,
+    "step": [
+      0.1612,
+      0.2625
+    ],
+    "acc": [
+      63.8086,
+      281.05
+    ],
+    "jerk": [
+      2227.823,
+      23929.0621
+    ]
+  },
+  "C": {
+    "contact": 812,
+    "legal": 743,
+    "gains": 16,
+    "losses": 12,
+    "pos_rows": 7,
+    "vel_rows": 1,
+    "saturated": 0,
+    "step": [
+      0.1625,
+      0.2616
+    ],
+    "acc": [
+      63.5265,
+      254.6604
+    ],
+    "jerk": [
+      2350.3363,
+      22154.3426
+    ]
+  },
+  "D": {
+    "contact": 809,
+    "legal": 738,
+    "gains": 14,
+    "losses": 15,
+    "pos_rows": 7,
+    "vel_rows": 1,
+    "saturated": 0,
+    "step": [
+      0.162,
+      0.2625
+    ],
+    "acc": [
+      64.4425,
+      273.5051
+    ],
+    "jerk": [
+      2296.3486,
+      23744.5816
+    ]
+  },
+  "E": {
+    "contact": 810,
+    "legal": 735,
+    "gains": 13,
+    "losses": 17,
+    "pos_rows": 11,
+    "vel_rows": 0,
+    "saturated": 0,
+    "step": [
+      0.1612,
+      0.265
+    ],
+    "acc": [
+      64.4236,
+      268.7774
+    ],
+    "jerk": [
+      2178.5567,
+      22615.5721
+    ]
+  },
+  "open120": {
+    "contact": 813,
+    "legal": 745,
+    "gains": 16,
+    "losses": 10,
+    "pos_rows": 659,
+    "vel_rows": 642,
+    "saturated": 0,
+    "step": [
+      0.1623,
+      0.2622
+    ],
+    "acc": [
+      63.669,
+      275.8885
+    ],
+    "jerk": [
+      2139.4451,
+      22800.2643
+    ]
+  },
+  "taper120": {
+    "contact": 810,
+    "legal": 739,
+    "gains": 12,
+    "losses": 12,
+    "pos_rows": 659,
+    "vel_rows": 642,
+    "saturated": 0,
+    "step": [
+      0.1625,
+      0.2617
+    ],
+    "acc": [
+      63.8163,
+      279.2166
+    ],
+    "jerk": [
+      2227.1204,
+      24165.6244
+    ]
+  },
+  "pos120": {
+    "contact": 809,
+    "legal": 739,
+    "gains": 14,
+    "losses": 14,
+    "pos_rows": 659,
+    "vel_rows": 1,
+    "saturated": 0,
+    "step": [
+      0.1616,
+      0.2627
+    ],
+    "acc": [
+      63.4659,
+      286.8384
+    ],
+    "jerk": [
+      2280.8246,
+      24227.5257
+    ]
+  },
+  "taper80": {
+    "contact": 810,
+    "legal": 740,
+    "gains": 11,
+    "losses": 10,
+    "pos_rows": 667,
+    "vel_rows": 650,
+    "saturated": 0,
+    "step": [
+      0.1621,
+      0.2627
+    ],
+    "acc": [
+      64.1498,
+      284.1744
+    ],
+    "jerk": [
+      2261.5776,
+      24320.8983
+    ]
+  },
+  "plane120": {
+    "contact": 810,
+    "legal": 744,
+    "gains": 13,
+    "losses": 8,
+    "pos_rows": 659,
+    "vel_rows": 642,
+    "saturated": 0,
+    "step": [
+      0.1619,
+      0.2644
+    ],
+    "acc": [
+      63.3335,
+      281.9717
+    ],
+    "jerk": [
+      2224.0572,
+      23227.3492
+    ]
+  }
+}
