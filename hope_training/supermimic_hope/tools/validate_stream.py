@@ -16,14 +16,16 @@ from supermimic_hope.core.planner_stream import PlannerStream
 from supermimic_hope.core.task import FourStrokeTask, NJ
 
 
-def replay(root, shortening):
-    name = "shortening" if shortening else "stream_frames"
+def replay(root, shortening, lock=0):
+    name = lock if lock else "shortening" if shortening else "stream_frames"
     torch.set_num_threads(1)
     bank = root / "bank/research/return_planner/dual_causal"
     cfg = json.loads((bank / "contract.json").read_text())
+    if lock:
+        cfg["freeze_s"] = 0.
     src = bank / "train/packets.npz"
     raw = np.load(src)
-    path = root / ("shortening40.npz" if shortening else "aligned40.npz")
+    path = root / (f"{name}.npz" if lock else "shortening40.npz" if shortening else "aligned40.npz")
     data = np.load(path)
     assert bool(data.get("shortening", False)) == shortening
     assert hashlib.sha256(src.read_bytes()).hexdigest() == data["source"]
@@ -31,7 +33,7 @@ def replay(root, shortening):
     np.testing.assert_array_equal(raw["rows"][eligible], data["rows"])
     indices = eligible[data["tables"][:, 0, 9] == 1]
     n = len(indices)
-    opts = SimpleNamespace(planner_bank=path, target_updates=SimpleNamespace(freeze_before_s=.04))
+    opts = SimpleNamespace(planner_bank=path, target_updates=SimpleNamespace(freeze_before_s=cfg["freeze_s"]))
     assets = PROJECT.parent / "whole_body_tracking/assets/wide_stroke_v26_urdf2_plane058_20261110"
     stream = PlannerStream(opts, assets, data["rows"], data["family"], n, "cpu")
     # Select each sampleable row once, in original packet order.
@@ -55,9 +57,10 @@ def replay(root, shortening):
                           j, flight, j, int(event[1]), source, 7]
         for tick in range(strike+1):
             msg = wire.get(tick, [])
+            extra = packets[offsets[i]+msg[16]-1,8:11] if lock and msg else []
             home = [-cfg["plane_x"]] if tick == 0 else []
-            lines.append(" ".join(map(str, [tick, len(msg), *home, *msg])))
-    rx = run_stream(root, cfg, lines, shortening)
+            lines.append(" ".join(map(str, [tick, len(msg), *home, *msg, *extra])))
+    rx = run_stream(root, cfg, lines, shortening, lock)
     assert rx.shape == (len(lines), 11)
     # Pose at HOME origin with an identity quaternion isolates the seven target channels.
     task = FourStrokeTask.__new__(FourStrokeTask)
@@ -103,7 +106,7 @@ def replay(root, shortening):
         assert len(np.unique(tx[:, 0])) == n
         assert (np.diff(tx[:, 2])[same] == 20).all()
         assert (np.diff(tx[:, -1])[same] < 0).all()
-        np.savetxt(root/"dry_run_commands.csv", tx, delimiter=",", fmt="%.12g", comments="",
+        np.savetxt(root/(f"{name}_commands.csv" if lock else "dry_run_commands.csv"), tx, delimiter=",", fmt="%.12g", comments="",
                    header="flight,tick,sim_ms,revision,x,y,z,vx,vy,vz,tts")
     summary = dict(positive_tts_ticks=int(live.sum()), flights=n, ticks=len(rx), visible=int(shown.sum()), held=int(held.sum()),
                    updates=int(revised.sum()), revised_flights=len(np.unique(flights[revised])),
@@ -124,4 +127,6 @@ def replay(root, shortening):
 
 
 if __name__ == "__main__":
-    replay(Path(sys.argv[1]).resolve(), "--shortening" in sys.argv)
+    lock = next((f"{kind}{n}" for kind in ("open","weighted","wide","lateweight") for n in (80,120)
+                 if f"--{kind}{n}" in sys.argv), None)
+    replay(Path(sys.argv[1]).resolve(), bool(lock) or "--shortening" in sys.argv, lock)

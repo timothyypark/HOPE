@@ -12,12 +12,12 @@ import sys
 import numpy as np
 
 
-def run_stream(root, cfg, lines, shortening=False):
+def run_stream(root, cfg, lines, shortening=False, lock=0):
     keys = ("home_y", "plane_x", "split_y", "freeze_s", "step_fh_y", "step_bh_y",
             "boundary_width_m", "clear_packets", "lead_upper_s", "radius_m",
             "lock_lead_s", "boundary_lock_lead_s", "position_support", "velocity_support")
     header = " ".join(str(x) for key in keys for x in np.ravel(cfg[key]))
-    raw = subprocess.check_output([root/"receiver-new", "--shortening" if shortening else "--continuous"],
+    raw = subprocess.check_output([root/"receiver-new", f"--{lock}" if lock else "--shortening" if shortening else "--continuous"],
                                   input="\n".join([header, *lines])+"\n", text=True)
     return np.loadtxt(raw.splitlines())
 

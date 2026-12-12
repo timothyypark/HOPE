@@ -1,0 +1,260 @@
+{
+  "confidence": {
+    "80": {
+      "gains": 2,
+      "losses": 7,
+      "injected": 0,
+      "open": {
+        "contacts": 813,
+        "legal": 744,
+        "step": 0.26254,
+        "cmd_jerk": 9923.00255,
+        "jerk": 23445.7478,
+        "acc": 273.16566
+      },
+      "weighted": {
+        "contacts": 813,
+        "legal": 739,
+        "step": 0.26498,
+        "cmd_jerk": 10422.8218,
+        "jerk": 23039.7866,
+        "acc": 270.55019
+      }
+    },
+    "80_spike": {
+      "gains": 7,
+      "losses": 10,
+      "injected": 762,
+      "open": {
+        "contacts": 814,
+        "legal": 739,
+        "step": 0.27824,
+        "cmd_jerk": 17648.0484,
+        "jerk": 22496.6936,
+        "acc": 275.89062
+      },
+      "weighted": {
+        "contacts": 811,
+        "legal": 736,
+        "step": 0.26573,
+        "cmd_jerk": 10446.2819,
+        "jerk": 22800.3521,
+        "acc": 276.70257
+      }
+    },
+    "120": {
+      "gains": 0,
+      "losses": 7,
+      "injected": 0,
+      "open": {
+        "contacts": 813,
+        "legal": 746,
+        "step": 0.2623,
+        "cmd_jerk": 9957.22355,
+        "jerk": 22855.2021,
+        "acc": 274.78543
+      },
+      "weighted": {
+        "contacts": 813,
+        "legal": 739,
+        "step": 0.26559,
+        "cmd_jerk": 10552.5168,
+        "jerk": 23520.50535,
+        "acc": 288.50351
+      }
+    },
+    "120_spike": {
+      "gains": 4,
+      "losses": 4,
+      "injected": 758,
+      "open": {
+        "contacts": 814,
+        "legal": 740,
+        "step": 0.27978,
+        "cmd_jerk": 17660.77125,
+        "jerk": 24452.8164,
+        "acc": 285.90411
+      },
+      "weighted": {
+        "contacts": 812,
+        "legal": 740,
+        "step": 0.26739,
+        "cmd_jerk": 10428.5369,
+        "jerk": 22980.24505,
+        "acc": 272.98372
+      }
+    }
+  },
+  "wide": {
+    "80": {
+      "gains": 1,
+      "losses": 8,
+      "injected": 0,
+      "open": {
+        "contacts": 813,
+        "legal": 744,
+        "step": 0.261,
+        "cmd_jerk": 10160.43385,
+        "jerk": 23040.7669,
+        "acc": 281.00219
+      },
+      "weighted": {
+        "contacts": 813,
+        "legal": 737,
+        "step": 0.26402,
+        "cmd_jerk": 10187.4972,
+        "jerk": 23952.42035,
+        "acc": 277.3682
+      }
+    },
+    "80_spike": {
+      "gains": 4,
+      "losses": 6,
+      "injected": 762,
+      "open": {
+        "contacts": 814,
+        "legal": 738,
+        "step": 0.27833,
+        "cmd_jerk": 17737.4102,
+        "jerk": 24006.7448,
+        "acc": 286.18441
+      },
+      "weighted": {
+        "contacts": 812,
+        "legal": 736,
+        "step": 0.26566,
+        "cmd_jerk": 10432.5499,
+        "jerk": 23274.6921,
+        "acc": 267.97659
+      }
+    },
+    "120": {
+      "gains": 1,
+      "losses": 4,
+      "injected": 0,
+      "open": {
+        "contacts": 813,
+        "legal": 745,
+        "step": 0.2623,
+        "cmd_jerk": 10325.72795,
+        "jerk": 23646.56635,
+        "acc": 282.36362
+      },
+      "weighted": {
+        "contacts": 814,
+        "legal": 742,
+        "step": 0.26299,
+        "cmd_jerk": 10100.1183,
+        "jerk": 22502.766,
+        "acc": 270.63413
+      }
+    },
+    "120_spike": {
+      "gains": 5,
+      "losses": 4,
+      "injected": 758,
+      "open": {
+        "contacts": 814,
+        "legal": 740,
+        "step": 0.27987,
+        "cmd_jerk": 17531.06155,
+        "jerk": 22854.40335,
+        "acc": 280.0958
+      },
+      "weighted": {
+        "contacts": 812,
+        "legal": 741,
+        "step": 0.27089,
+        "cmd_jerk": 10770.41925,
+        "jerk": 22606.4917,
+        "acc": 276.00688
+      }
+    }
+  },
+  "last80": {
+    "80": {
+      "gains": 0,
+      "losses": 0,
+      "injected": 0,
+      "open": {
+        "contacts": 813,
+        "legal": 744,
+        "step": 0.2623,
+        "cmd_jerk": 10331.98305,
+        "jerk": 23636.70865,
+        "acc": 286.18294
+      },
+      "weighted": {
+        "contacts": 813,
+        "legal": 744,
+        "step": 0.26161,
+        "cmd_jerk": 10005.9353,
+        "jerk": 23195.09375,
+        "acc": 285.51142
+      }
+    },
+    "80_spike": {
+      "gains": 9,
+      "losses": 4,
+      "injected": 762,
+      "open": {
+        "contacts": 813,
+        "legal": 739,
+        "step": 0.27777,
+        "cmd_jerk": 17651.1321,
+        "jerk": 22854.8439,
+        "acc": 281.7884
+      },
+      "weighted": {
+        "contacts": 813,
+        "legal": 744,
+        "step": 0.26069,
+        "cmd_jerk": 9822.7288,
+        "jerk": 24014.0534,
+        "acc": 281.17643
+      }
+    },
+    "120": {
+      "gains": 1,
+      "losses": 0,
+      "injected": 0,
+      "open": {
+        "contacts": 813,
+        "legal": 744,
+        "step": 0.2623,
+        "cmd_jerk": 10064.6905,
+        "jerk": 22733.76045,
+        "acc": 264.83466
+      },
+      "weighted": {
+        "contacts": 813,
+        "legal": 745,
+        "step": 0.2623,
+        "cmd_jerk": 9873.4042,
+        "jerk": 22982.9569,
+        "acc": 279.03125
+      }
+    },
+    "120_spike": {
+      "gains": 5,
+      "losses": 2,
+      "injected": 758,
+      "open": {
+        "contacts": 814,
+        "legal": 741,
+        "step": 0.27978,
+        "cmd_jerk": 17575.3133,
+        "jerk": 23429.301,
+        "acc": 282.91518
+      },
+      "weighted": {
+        "contacts": 813,
+        "legal": 744,
+        "step": 0.26174,
+        "cmd_jerk": 9612.9718,
+        "jerk": 23437.2825,
+        "acc": 282.84999
+      }
+    }
+  }
+}

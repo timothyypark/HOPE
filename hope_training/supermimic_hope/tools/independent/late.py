@@ -29,6 +29,11 @@ if os.environ.get("FOLLOWUP"):
                  closed120=(120,40,40,False,True), open80=(80,0,0,False,True),
                  open40=(40,0,0,False,True), holdvel=(120,0,60,False,True),
                  plane120=plans["plane120"])
+confidence_run = bool(os.environ.get("CONFIDENCE"))
+if confidence_run:
+    from confidence import Confidence
+    plans = {f"{kind}{clock}{suffix}": (clock,0,0,False,True,kind=="weighted",bool(suffix))
+             for clock in (80,120) for suffix in ("","_spike") for kind in ("open","weighted")}
 original = stream.timeline
 def zero(events,cfg,*args,**kwargs):
     return original(events,dict(cfg,freeze_s=0.),*args,**kwargs)
@@ -60,10 +65,13 @@ def limit(v, cap):
     return v*np.minimum(1.,cap[...,None]/np.maximum(1e-10,np.linalg.norm(v,axis=-1,keepdims=True)))
 
 
-def filtered(bank, aux, clock, pos, vel, taper, project):
+def filtered(bank, aux, clock, pos, vel, taper, project, weighted=False, spike=False):
     out = copy.copy(bank)
     raw = bank.pose_tables.cpu().numpy()
     a = raw.copy()
+    if weighted:
+        filt = Confidence(a.shape[:2], int(os.environ.get("CONFIDENCE", "2")))
+    hit = np.zeros(a.shape[:2], dtype=bool)
     # Tables count backwards. Only the previous accepted command and this tick's new solve are used.
     for k in range(a.shape[2]-2,-1,-1):
         old, new = a[:,:,k+1], a[:,:,k]
@@ -73,6 +81,8 @@ def filtered(bank, aux, clock, pos, vel, taper, project):
         lead = old[...,6]*1000 + k*20
         new[...,:7] = np.where(seen[...,None],old[...,:7],new[...,:7])
         if not update.any():
+            if weighted:
+                filt.valid.fill(False)
             continue
         assert (aux[:,k,1:][update.any(0)] != 0).any(axis=1).all()
         stamp = aux[None,:,k,0]
@@ -88,6 +98,17 @@ def filtered(bank, aux, clock, pos, vel, taper, project):
             goal[...,2] -= 4.905*dt**2
         dp = goal-old[...,:3]
         dv = raw[:,:,k,3:6]-old[...,3:6]
+        if confidence_run:
+            inject = update & ~hit & (lead>40) & (lead<=80)
+            hit |= inject
+            if spike:
+                direction = np.where(np.arange(a.shape[1])%2,1.,-1.)
+                dp[...,1] += inject*direction*.050
+                dv[...,2] += inject*direction*.25
+        if weighted:
+            wp,wv = filt.apply(old,dp,dv,update,lead)
+            use = (lead <= int(os.environ.get("WEIGHT_BELOW_MS","200")))[...,None]
+            dp,dv = np.where(use,wp,dp),np.where(use,wv,dv)
         if taper:
             cap = np.interp(lead,[0,60,80,120,200],[0,.005,.010,.020,.040])
             cap[lead>200] = np.inf
@@ -98,6 +119,7 @@ def filtered(bank, aux, clock, pos, vel, taper, project):
         assert np.all(new[...,6][seen & (lead<=clock)] == old[...,6][seen & (lead<=clock)])
     out.pose_tables = torch.as_tensor(a,device=bank.tables.device)
     out.tables = out.pose_tables[0]
+    out.perturbed = hit & spike
     return out
 
 
@@ -140,6 +162,10 @@ text = text.replace("                previous_command = cmd",'''                
                 previous_command = cmd''')
 text = text.replace("            first_sides =", "            measure = metrics(commands,speeds,forces,packets)\n            first_sides =")
 text = text.replace("                        mode=mode,", "                        mode=mode, **{k:v[j] for k,v in measure.items()},")
+if confidence_run:
+    text = text.replace("            first_sides =", """            measure["perturbed"] = (bank.perturbed[task.causal_pose.clamp_min(0).cpu().numpy(),idx.cpu().numpy()].astype(int)
+                if hasattr(bank,"perturbed") else np.zeros(n,dtype=int))
+            first_sides =""")
 sys.argv=[str(source),"../model_100000.pt","--worlds","128","--out",os.environ.get("OUTPUT","late.csv")]
 __file__=str(source)
 exec(compile(text,str(source),"exec"))

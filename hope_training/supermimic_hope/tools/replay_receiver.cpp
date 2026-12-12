@@ -1,6 +1,6 @@
 // Drive the v2 production decoder with one packet or a gap per 20 ms tick.
 #include "a3_pingpong/pp_planner_input.hpp"
-#include "continuous_receiver.hpp"
+#include "weighted.hpp"
 #include <iomanip>
 #include <iostream>
 #include <memory>
@@ -16,11 +16,22 @@ extern "C" int __wrap_clock_gettime(clockid_t id, timespec* ts) {
 }
 
 int main(int argc, char** argv) {
+    int lock = 0, multiplier = 0, below = 200;
+    for (int ms : {80,120}) {
+        for (std::string kind : {"open","weighted","wide","lateweight"}) {
+            if (argc == 2 && "--"+kind+std::to_string(ms) == argv[1]) {
+                lock = ms;
+                multiplier = kind == "wide" ? 4 : kind == "open" ? 0 : 2;
+                if (kind == "lateweight") below = 80;
+            }
+        }
+    }
+    Weighted filter;
     const bool shortening = argc == 2 && std::string(argv[1]) == "--shortening";
-    const bool continuous = shortening || (argc == 2 && std::string(argv[1]) == "--continuous");
+    const bool continuous = lock || shortening || (argc == 2 && std::string(argv[1]) == "--continuous");
     if (argc != 1 && !continuous) return 2;
     StreamContract contract{};
-    ContinuousReceiver stream;
+    ContinuousReceiver raw;
     if (continuous) contract.read(std::cin);
     std::unique_ptr<a3_pingpong::PpRacketTargetInput> receiver;
     int size;
@@ -29,8 +40,9 @@ int main(int argc, char** argv) {
         if (tick == 0) {
             receiver = std::make_unique<a3_pingpong::PpRacketTargetInput>(4, true);
             receiver->SetExpectedHomeEpoch(7);
-            stream = {};
-            if (continuous && !(std::cin >> stream.home_x)) return 2;
+            raw = {};
+            filter = {};
+            if (continuous && !(std::cin >> raw.home_x)) return 2;
         }
         std::vector<double> wire(size);
         for (auto& v : wire) if (!(std::cin >> v)) return 2;
@@ -38,7 +50,13 @@ int main(int argc, char** argv) {
         auto s = receiver->Latest();
         if (continuous) {
             const double now = tick * .02;
-            stream.step(s, now, contract, shortening);
+            raw.step(s, now, contract, shortening);
+            if (lock) {
+                std::array<double,3> velocity{};
+                if (size) for (auto& v : velocity) if (!(std::cin >> v)) return 2;
+                filter.step(raw, now, lock, multiplier, below, velocity, now+s.control_time_to_strike_s);
+            }
+            const auto& stream = lock ? filter.output : raw;
             std::cout << bool(stream.revision) << ' ' << stream.flight << ' ' << stream.revision;
             for (double v : stream.target) std::cout << ' ' << v;
             std::cout << ' ' << (stream.revision ? stream.deadline - now : 0.) << ' ' << stream.side << '\n';
