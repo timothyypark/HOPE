@@ -169,6 +169,8 @@ def preflight(cfg, package):
     paths = [assets / n for n in ("manifest.json", "physical_tuple_bank.npz", "reference_adapter.npz",
                                   "stand_forehand.npz", "stand_backhand.npz", "step_forehand.npz", "step_backhand.npz")]
     paths.append(package.parents[1] / "a3_deploy/A3_MuJoCo_Sim/aimrt_mujoco_sim/src/models/bin/cfg/model/a3_pingpong/a3_pingpong.xml")
+    if cfg.task.planner_bank:
+        paths.append(Path(cfg.task.planner_bank))
     paths.extend(package / p for p in cfg.task.extra_bank.split(",") if p and cfg.task.extra_probability > 0)
     for name in ("window_adapter", "direct_window_adapter", "mesh_drift_calibration"):
         value = getattr(cfg.task, name)

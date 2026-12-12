@@ -52,6 +52,7 @@ IDLE_POS, IDLE_VEL, IDLE_TTS, HOLD_TTS = (0.465, -0.5975, 1.11), (1.925, 0.0, 0.
 class TaskCfg:
     # Opt-in delivery-aware position/velocity/deadline stream. Legacy corruption
     # remains byte-compatible when disabled. This does not alter task truth.
+    planner_bank: str = ""
     target_updates: TargetStreamCfg = field(default_factory=TargetStreamCfg)
     assets: str = "assets/wide_stroke_v26_urdf2_plane058_20261110"
     episode_steps: int = 2000  # 40 s
@@ -977,7 +978,14 @@ class FourStrokeTask:
         self._tape = None
         self._target_tick = 0
         self._target_stream = None
-        if cfg.target_updates.enabled:
+        if cfg.planner_bank:
+            from .planner_stream import PlannerStream
+            if not cfg.target_updates.enabled or any((cfg.extra_probability, cfg.target_jitter_pos,
+                    cfg.target_jitter_vel, cfg.plane_shift, cfg.edge_probability, cfg.low_probability,
+                    cfg.high_probability, cfg.retime_probability, cfg.side_consistent, max(cfg.target_error))):
+                raise ValueError("planner replay requires unmodified physical rows and clock")
+            self._target_stream = PlannerStream(cfg, assets, keep, family, N, dev)
+        elif cfg.target_updates.enabled:
             if max(cfg.target_error) > 0 or max(cfg.target_refine_tts) > 0:
                 raise ValueError("target_updates replaces legacy target_error/target_refine_tts; disable those first")
             self._target_stream = TargetStream(N, dev, self.dt, cfg.target_updates, seed=seed + 1009)
@@ -1061,6 +1069,8 @@ class FourStrokeTask:
             family = torch.where(extra, self.q_family[row], family)
             reach = torch.where(extra, torch.zeros_like(reach), reach)
             use_low, use_plane = use_low & ~extra, use_plane | extra  # no plane move: they are on the deploy plane
+        if cfg.planner_bank:
+            row = self._target_stream.draw(ids, family, u)
         self.family[ids], self.row[ids] = family, row
         lead = self.q_lead[row]
         if self.extra is not None and cfg.extra_notice_stretch[0] > 0:  # drawn only when enabled
@@ -1116,6 +1126,13 @@ class FourStrokeTask:
                 lo = torch.where(extra, torch.where(family % 2 == 0, -9.0, split + 0.002), lo)
                 hi = torch.where(extra, torch.where(family % 2 == 0, split - 0.002, 9.0), hi)
             self.jit_pos[ids, 1] += (y.clamp(lo, hi) - y)
+        if cfg.planner_bank:
+            stream = self._target_stream
+            trace = stream.trace[ids]
+            lead = stream.start[trace]
+            self.notice[ids] = lead
+            self.jit_pos[ids] = stream.intercept[trace] - self.q_pos[row]
+            self.jit_vel[ids] = 0
         self._stroke_table[ids] = 0.0
         self.k[ids] = STRIKE_FRAME - torch.round(lead / self.dt).long()
         self.wait[ids] = -1
@@ -1487,6 +1504,12 @@ class FourStrokeTask:
                 self._tape["timing_aim"] = self.timing_aim[row]
             if self._target_stream is not None:
                 self._apply_target_updates(self._tape)
+                if self.cfg.planner_bank:
+                    # Apply the sub-tick residual to reward only, after public delivery.
+                    stream = self._target_stream
+                    incoming = stream.incoming[stream.trace]
+                    self._tape.update(vin=incoming[:, :3], spin=incoming[:, 3:],
+                                      tts=torch.where(startup, tts, tts + stream.offset[stream.trace]))
         return self._tape
 
     def _apply_target_updates(self, tape):

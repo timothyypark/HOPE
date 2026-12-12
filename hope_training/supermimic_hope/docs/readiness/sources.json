@@ -1,0 +1,9 @@
+{
+  "hitchopen/main": "3f1163f7b5db27be8afbfe0a97a685d8c61d5a9d",
+  "timothyypark/codex/continuous-target-training": "f741ce59f6ff0e929dd123a9bdb981e26c1d9b0f",
+  "timothyypark/feature/v2-incoming-validity-continuous-dropin": "979f9aacea8d39fb5964740ec4dfd809fd247655",
+  "1786089174zth-cell/experiment/ft48-verified-direct-action": "a7556988532490648fc843b902ef4287fa0407a5",
+  "1786089174zth-cell/experiment/ft48-coherent-from-zero": "7e4e443415f9858e125f8f64d3d7120521889c81",
+  "dongc1/main": "3f1163f7b5db27be8afbfe0a97a685d8c61d5a9d",
+  "dongc1/release/ft48-137000-weights": "0bfbb2b8e4fb7d51e024d332c36fd2a65e27446a"
+}

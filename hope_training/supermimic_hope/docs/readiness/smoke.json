@@ -1,0 +1,17 @@
+{
+  "gpu": "RTX 4090 Laptop GPU",
+  "driver": "595.91.07",
+  "peak_device_MiB": 4799,
+  "iterations_per_s_last10": 1.6921972012025734,
+  "hours_40000": 6.5660852666668585,
+  "updates_with_policy": 15,
+  "collected_ticks": 114,
+  "changes": 3107.0,
+  "verify": {
+    "histories": 128,
+    "velocity_changes": 1799,
+    "max_tf32_difference": 2.1532177925109863e-05,
+    "max_abs_error": 1.7881393432617188e-07,
+    "iteration": 20
+  }
+}
