@@ -1,5 +1,6 @@
 // Drive the v2 production decoder with one packet or a gap per 20 ms tick.
 #include "a3_pingpong/pp_planner_input.hpp"
+#include "continuous_receiver.hpp"
 #include <iomanip>
 #include <iostream>
 #include <memory>
@@ -14,7 +15,13 @@ extern "C" int __wrap_clock_gettime(clockid_t id, timespec* ts) {
     return 0;
 }
 
-int main() {
+int main(int argc, char** argv) {
+    const bool shortening = argc == 2 && std::string(argv[1]) == "--shortening";
+    const bool continuous = shortening || (argc == 2 && std::string(argv[1]) == "--continuous");
+    if (argc != 1 && !continuous) return 2;
+    StreamContract contract{};
+    ContinuousReceiver stream;
+    if (continuous) contract.read(std::cin);
     std::unique_ptr<a3_pingpong::PpRacketTargetInput> receiver;
     int size;
     std::cout << std::setprecision(17);
@@ -22,11 +29,21 @@ int main() {
         if (tick == 0) {
             receiver = std::make_unique<a3_pingpong::PpRacketTargetInput>(4, true);
             receiver->SetExpectedHomeEpoch(7);
+            stream = {};
+            if (continuous && !(std::cin >> stream.home_x)) return 2;
         }
         std::vector<double> wire(size);
         for (auto& v : wire) if (!(std::cin >> v)) return 2;
         if (size) receiver->SetFromFlat(wire);
         auto s = receiver->Latest();
+        if (continuous) {
+            const double now = tick * .02;
+            stream.step(s, now, contract, shortening);
+            std::cout << bool(stream.revision) << ' ' << stream.flight << ' ' << stream.revision;
+            for (double v : stream.target) std::cout << ' ' << v;
+            std::cout << ' ' << (stream.revision ? stream.deadline - now : 0.) << ' ' << stream.side << '\n';
+            continue;
+        }
         std::cout << s.has_valid << ' ' << s.cmd.flight_id << ' ' << s.cmd.revision_id;
         for (int i=0; i<3; ++i) std::cout << ' ' << s.cmd.pos_w[i];
         for (int i=0; i<3; ++i) std::cout << ' ' << s.cmd.vel_w[i];

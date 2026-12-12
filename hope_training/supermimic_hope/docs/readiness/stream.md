@@ -1,0 +1,15 @@
+# Offline continuous command validation
+
+Run `bash tools/validate_stream.sh /home/tpark/workspace/hope-readiness` from this project. The prepared directory supplies tracker 979f9aacea8d39fb5964740ec4dfd809fd247655, bank 7e4e443415f9858e125f8f64d3d7120521889c81, Eigen, the CPU Python environment, conversion/probe.csv, aligned40.npz and the physical tuple bank. No training, live ROS, policy inference or robot output occurs.
+
+The opt-in `--shortening` replay uses one fixed HOME per flight and schema 4. It reads recorded valid solves with modeled 35 ms transport plus solve latency. Each 20 ms tick samples the latest arrival. The original C++ mailbox decodes the wire and maps absolute wall deadlines to monotonic time. The offline C++ adapter applies four-stroke support, side lock, and a 40 ms freeze using the previous deadline. An eligible revision may move the deadline up to 60 ms earlier or 19 ms later. This experimental upper limit leaves at least 1 ms of countdown per tick. A gap holds position, velocity and absolute deadline. It never refreshes packet age. The independent Python reference replays the causal timeline after each limited correction. The default replay convention is unchanged.
+
+The dry_run_commands.csv sink records HOME-relative commands with positive remaining time. The full shortening.csv trace keeps signed times until the rounded recorded impact tick for diagnosis. This is a simulated 50 Hz clock. Each flight starts with a fresh mailbox. There is no test of inter-flight transitions, live transport latency, hardware control, or schema 5 compatibility. The deployed shared-reference path remains one-shot. The stale probe delays a packet and checks the reference behavior, without imposing an additional packet TTL.
+
+## Recorded results
+
+All 1,182 sampleable rows of 1,909 matched four-stroke rows had revisions. The 49,408 ticks included 39,933 visible targets and 39,341 positive-time commands. All seven target channels matched the task's noise-free 110-value frame at an identity HOME pose within 2e-5, with zero visibility or change mismatches. Held deadlines decreased by 20 ms on 9,360 ticks. Both variants passed 9,366 further probe ticks across seven scenarios. The legacy mixed-schema control still differed on 552 of 1,338 ordinary probe ticks.
+
+The unrestricted baseline increased time remaining 219 times. The shortening variant increased it zero times and retained all 29,391 revisions. Clock differences above one microsecond affected 454 ticks and zero final deadlines. Median absolute error versus the nearest recorded strike tick was 4.91 ms, with two flights early and two late by over 40 ms. Rejecting whole solves during exploratory testing lost 2,120 updates and made 102 flights early by over 40 ms. No score or execution benefit is inferred from input parity.
+
+See shortening.json, stream_frames.json, shortening-probe.json and stream-verified.sha256 in the readiness directory. The six-stroke holdout and continuous simulation benchmark are separate.

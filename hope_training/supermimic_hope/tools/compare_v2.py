@@ -12,7 +12,18 @@ import sys
 import numpy as np
 
 
-def main(root):
+def run_stream(root, cfg, lines, shortening=False):
+    keys = ("home_y", "plane_x", "split_y", "freeze_s", "step_fh_y", "step_bh_y",
+            "boundary_width_m", "clear_packets", "lead_upper_s", "radius_m",
+            "lock_lead_s", "boundary_lock_lead_s", "position_support", "velocity_support")
+    header = " ".join(str(x) for key in keys for x in np.ravel(cfg[key]))
+    raw = subprocess.check_output([root/"receiver-new", "--shortening" if shortening else "--continuous"],
+                                  input="\n".join([header, *lines])+"\n", text=True)
+    return np.loadtxt(raw.splitlines())
+
+
+def main(root, continuous=False, shortening=False):
+    from build_planner import shortening_timeline
     sys.path.insert(0, str(root / "bank/hope_training/supermimic_hope"))
     from supermimic_hope.core.causal_stream import timeline, DATA
 
@@ -47,21 +58,28 @@ def main(root):
                 msg = [int(row["schema"]),1,1 if event[6]>-.7 else -1,float(row["rx"]),
                        event[6],event[7]+.76,*event[14:17],event[4]-source,float(row["deadline"]),
                        0,1800000000,round(source*1e9),j+1,i//2+1,j+1,round(source*300)+1,source,7]
+                if continuous:
+                    # Re-encode the solve as fixed HOME at this plane for the entire flight.
+                    msg[0] = 4
                 if msg[0] == 5:
                     msg.extend([home,int(row["mode"])])
                 wire[arrive] = msg
                 if scenario == "reorder" and j == 0:
                     wire[arrive+1] = wire[arrive+5] = msg
-            seq = timeline(np.asarray(events).reshape(-1,17), cfg, ticks=ticks)
+            batch = np.asarray(events).reshape(-1,17)
+            seq = shortening_timeline(timeline, batch, cfg)[:ticks] if shortening else timeline(batch, cfg, ticks=ticks)
             for k, packet in enumerate(seq):
                 w = wire.get(k, [])
-                lines.append(" ".join(map(str, [k,len(w),*w])))
+                lines.append(" ".join(map(str, [k,len(w),*([home] if continuous and k == 0 else []),*w])))
                 updated = bool(packet[9]) and (k == 0 or not np.array_equal(seq[k-1, :7], packet[:7]))
                 refs.append((i//2+1, scenario, k, home, packet, updated))
-    raw = subprocess.check_output([root/"receiver"], input="\n".join(lines)+"\n", text=True, stderr=subprocess.PIPE)
-    actual = np.loadtxt(raw.splitlines())
+    if continuous:
+        actual = run_stream(root, cfg, lines, shortening)
+    else:
+        raw = subprocess.check_output([root/"receiver"], input="\n".join(lines)+"\n", text=True, stderr=subprocess.PIPE)
+        actual = np.loadtxt(raw.splitlines())
     counts = {}
-    with (root/"tick_comparison.csv").open("w") as f:
+    with (root/("shortening_ticks.csv" if shortening else "stream_ticks.csv" if continuous else "tick_comparison.csv")).open("w") as f:
         writer = csv.writer(f)
         writer.writerow(["flight","case","tick","receiver_revision","visible","training_visible",
                          "position_m","velocity_mps","time_s","receiver_change","actor_change","match"])
@@ -72,9 +90,11 @@ def main(root):
             accepted = visible and a[2] != last_revision
             last_revision = a[2]
             ok = visible == bool(packet[9]) and updated == accepted
+            if continuous:
+                ok = ok and a[10] == packet[8]
             errors = []
             if visible and packet[9]:
-                errors = [max(abs(a[3:6]-[home,cfg["home_y"],0]-packet[:3])),
+                errors = [max(abs(a[3:6]-(0 if continuous else [home,cfg["home_y"],0])-packet[:3])),
                           max(abs(a[6:9]-packet[3:6])), abs(a[9]-(packet[6]-k*.02))]
                 ok = ok and a[1] == flight and max(errors) < 2e-5
             writer.writerow([flight,case,k,int(a[2]),int(visible),int(packet[9]),*(errors or [""]*3),int(accepted),int(updated),int(ok)])
@@ -82,7 +102,9 @@ def main(root):
             n[0] += 1
             n[1] += int(not ok)
     print(json.dumps(counts))
+    if continuous and any(bad for _, bad in counts.values()):
+        raise SystemExit("receiver mismatch")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve())
+    main(Path(sys.argv[1]).resolve(), "--continuous" in sys.argv or "--shortening" in sys.argv, "--shortening" in sys.argv)
