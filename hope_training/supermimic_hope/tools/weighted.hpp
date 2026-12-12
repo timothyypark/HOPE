@@ -9,8 +9,9 @@ struct Weighted {
     bool valid = false;
     uint64_t seen = 0;
 
+    template<class Solver>
     void step(const ContinuousReceiver& raw, double now, double clock, double multiplier, double below,
-              const std::array<double,3>& velocity, double stamp) {
+              const std::array<double,3>& velocity, double stamp, Solver&& solve) {
         bool fresh = raw.revision != seen;
         seen = raw.revision;
         if (!output.revision) { output = raw; return; }
@@ -18,12 +19,11 @@ struct Weighted {
         const double lead = (output.deadline-now)*1000;
         if (!fresh || lead <= 0) { valid = false; return; }
         const double rate = std::clamp((lead-clock)/(200-clock),0.,1.);
-        output.deadline += std::clamp(stamp-output.deadline,-.060*rate,.019*rate);
-        output.revision = raw.revision;
-        const double dt = std::clamp(output.deadline-stamp,-.04,.04);
+        const double deadline=output.deadline+std::clamp(stamp-output.deadline,-.060*rate,.019*rate);
         auto goal = raw.target;
-        for (int j=0;j<3;++j) goal[j] += velocity[j]*dt;
-        goal[2] -= 4.905*dt*dt;
+        if (!solve(goal,velocity,deadline-stamp,lead<=clock)) { valid=false; return; }
+        output.deadline=deadline;
+        output.revision=raw.revision;
         for (int i=0;i<2;++i) {
             double size=0, change=0;
             const double floor = i ? .010 : .003;

@@ -42,6 +42,11 @@ def replay(root, shortening, lock=0):
     strikes = np.rint(raw["truth"][indices, 0] / .02).astype(int)
     assert strikes.max() <= 60
     packets, offsets = raw["packets"], raw["offsets"]
+    if lock=="resolved80":
+        ext=np.load(root/"independent/trainspin.npz")
+        np.testing.assert_array_equal(ext["offsets"],offsets)
+        np.testing.assert_array_equal(ext["packets"][:,:17],packets)
+        spins=ext["packets"][:,17:20]
     lines = []
     for flight, (i, strike) in enumerate(zip(indices, strikes), 1):
         wire = {}
@@ -59,6 +64,8 @@ def replay(root, shortening, lock=0):
             msg = wire.get(tick, [])
             extra = packets[offsets[i]+msg[16]-1,8:11] if lock and msg else []
             home = [-cfg["plane_x"]] if tick == 0 else []
+            if lock=="resolved80" and msg:
+                extra=[*extra,*spins[offsets[i]+msg[16]-1]]
             lines.append(" ".join(map(str, [tick, len(msg), *home, *msg, *extra])))
     rx = run_stream(root, cfg, lines, shortening, lock)
     assert rx.shape == (len(lines), 11)
@@ -129,4 +136,5 @@ def replay(root, shortening, lock=0):
 if __name__ == "__main__":
     lock = next((f"{kind}{n}" for kind in ("open","weighted","wide","lateweight") for n in (80,120)
                  if f"--{kind}{n}" in sys.argv), None)
+    if "--resolved80" in sys.argv: lock="resolved80"
     replay(Path(sys.argv[1]).resolve(), bool(lock) or "--shortening" in sys.argv, lock)

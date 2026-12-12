@@ -17,7 +17,10 @@ def run_stream(root, cfg, lines, shortening=False, lock=0):
             "boundary_width_m", "clear_packets", "lead_upper_s", "radius_m",
             "lock_lead_s", "boundary_lock_lead_s", "position_support", "velocity_support")
     header = " ".join(str(x) for key in keys for x in np.ravel(cfg[key]))
-    raw = subprocess.check_output([root/"receiver-new", f"--{lock}" if lock else "--shortening" if shortening else "--continuous"],
+    cmd = [root/"receiver-new", f"--{lock}" if lock else "--shortening" if shortening else "--continuous"]
+    if lock == "resolved80":
+        cmd = [root/"receiver-resolved","--resolved80",root/"benchmark/hope_ws/src/hope_planner_cpp/config"]
+    raw = subprocess.check_output(cmd,
                                   input="\n".join([header, *lines])+"\n", text=True)
     return np.loadtxt(raw.splitlines())
 

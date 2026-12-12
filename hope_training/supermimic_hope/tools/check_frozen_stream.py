@@ -17,6 +17,16 @@ def check(path):
     model = Trainer(cfg)
     modules = [model.actor,model.actor_ema,model.f,model.critic]
     before = [[v.clone() for v in m.state_dict().values()] for m in modules]
+    import warp as wp
+    sim = model.sim
+    step = sim.step
+    forces = wp.to_torch(sim.d.actuator_force)
+    limits = torch.as_tensor(sim.model.actuator_forcerange[:,1], device=cfg.device)
+    fractions = []
+    def observe_step(*args, **kwargs):
+        step(*args, **kwargs)
+        fractions.append(forces.abs()/limits)
+    sim.step = observe_step
     model.collect(96, noise=0, learn=False)
     assert not model.iteration
     for m, old in zip(modules,before):
@@ -36,7 +46,13 @@ def check(path):
     change = (frame[1:,:,-4:-1]!=frame[:-1,:,-4:-1]).any(-1)
     delta = torch.diff(frame[...,-1],dim=0)
     assert (active & change).any() and (delta[active]<0).all()
-    print(json.dumps(dict(frames=frame.shape[0]*frame.shape[1],changes=int((active&change).sum()),
+    fraction = torch.stack(fractions)
+    assert torch.isfinite(fraction).all() and fraction.max() <= 1.0001
+    target = model.task.q0 + model.task.scale * get("a")
+    clipped = ((target < model.task.soft_lo) | (target > model.task.soft_hi)) & model.task.active.bool()
+    print(json.dumps(dict(sampled_force_fraction_max=float(fraction.max()),
+                          sampled_saturations=int((fraction>=.9999).sum()),
+                          clipped_targets=int(clipped.sum()),frames=frame.shape[0]*frame.shape[1],changes=int((active&change).sum()),
                           increasing=int((delta[active]>=0).sum()),iterations=model.iteration)))
 
 

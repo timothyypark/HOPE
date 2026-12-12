@@ -1,0 +1,428 @@
+{
+  "allsolve": {
+    "fresh_prior": {
+      "contacts": 845,
+      "legal": 821,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 0,
+      "paired_p": 1.0,
+      "missing": 0,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23022097649999995,
+        "cmd_jerk": 8170.414465,
+        "jerk": 23632.457299999984
+      }
+    },
+    "fresh_open": {
+      "contacts": 837,
+      "legal": 809,
+      "gains_vs_prior": 1,
+      "losses_vs_prior": 13,
+      "paired_p": 0.0018310546875,
+      "missing": 0,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23170624249999988,
+        "cmd_jerk": 8407.548524999997,
+        "jerk": 24228.201149999968
+      }
+    },
+    "fresh_weighted": {
+      "contacts": 837,
+      "legal": 810,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 11,
+      "paired_p": 0.0009765625,
+      "missing": 0,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23041047999999997,
+        "cmd_jerk": 8356.743799999997,
+        "jerk": 24130.129999999994
+      }
+    },
+    "timed_prior": {
+      "contacts": 831,
+      "legal": 801,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 0,
+      "paired_p": 1.0,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23418151799999998,
+        "cmd_jerk": 8744.209049999998,
+        "jerk": 22822.844049999992
+      }
+    },
+    "timed_open": {
+      "contacts": 823,
+      "legal": 790,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 11,
+      "paired_p": 0.0009765625,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23554868749999983,
+        "cmd_jerk": 8799.239199999995,
+        "jerk": 22588.371699999978
+      }
+    },
+    "timed_weighted": {
+      "contacts": 823,
+      "legal": 790,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 11,
+      "paired_p": 0.0009765625,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23430784999999996,
+        "cmd_jerk": 8744.625149999998,
+        "jerk": 23028.57649999998
+      }
+    },
+    "disturbed_prior": {
+      "contacts": 831,
+      "legal": 792,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 0,
+      "paired_p": 1.0,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23921549499999997,
+        "cmd_jerk": 8431.688749999996,
+        "jerk": 20966.808749999993
+      }
+    },
+    "disturbed_open": {
+      "contacts": 823,
+      "legal": 783,
+      "gains_vs_prior": 4,
+      "losses_vs_prior": 13,
+      "paired_p": 0.049041748046875,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.24084627899999997,
+        "cmd_jerk": 9873.198799999998,
+        "jerk": 22110.26039999999
+      }
+    },
+    "disturbed_weighted": {
+      "contacts": 823,
+      "legal": 783,
+      "gains_vs_prior": 2,
+      "losses_vs_prior": 11,
+      "paired_p": 0.0224609375,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.240219421,
+        "cmd_jerk": 8945.7487,
+        "jerk": 22391.244649999975
+      }
+    }
+  },
+  "new_scores": {
+    "fresh_prior": {
+      "contacts": 845,
+      "legal": 820,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 0,
+      "paired_p": 1.0,
+      "missing": 0,
+      "saturated": 0,
+      "p95": {
+        "step": 0.22936961449999993,
+        "cmd_jerk": 8014.85963,
+        "jerk": 24630.83194999999
+      }
+    },
+    "fresh_open": {
+      "contacts": 846,
+      "legal": 818,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 2,
+      "paired_p": 0.5,
+      "missing": 0,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23024783999999995,
+        "cmd_jerk": 8377.161699999991,
+        "jerk": 24808.476799999986
+      }
+    },
+    "fresh_weighted": {
+      "contacts": 846,
+      "legal": 819,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 1,
+      "paired_p": 1.0,
+      "missing": 0,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23035565099999997,
+        "cmd_jerk": 8139.131114999994,
+        "jerk": 23974.682199999934
+      }
+    },
+    "timed_prior": {
+      "contacts": 832,
+      "legal": 803,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 0,
+      "paired_p": 1.0,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23299777049999987,
+        "cmd_jerk": 8477.040599999998,
+        "jerk": 21990.291149999983
+      }
+    },
+    "timed_open": {
+      "contacts": 832,
+      "legal": 802,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 1,
+      "paired_p": 1.0,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23425839799999995,
+        "cmd_jerk": 9082.899299999997,
+        "jerk": 23218.603999999992
+      }
+    },
+    "timed_weighted": {
+      "contacts": 831,
+      "legal": 801,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 2,
+      "paired_p": 0.5,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.2327675159999999,
+        "cmd_jerk": 8252.230149999996,
+        "jerk": 22298.16294999998
+      }
+    },
+    "disturbed_prior": {
+      "contacts": 831,
+      "legal": 791,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 0,
+      "paired_p": 1.0,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23774702049999996,
+        "cmd_jerk": 8543.795699999993,
+        "jerk": 21188.65809999996
+      }
+    },
+    "disturbed_open": {
+      "contacts": 832,
+      "legal": 793,
+      "gains_vs_prior": 3,
+      "losses_vs_prior": 1,
+      "paired_p": 0.625,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.2396308909999999,
+        "cmd_jerk": 9413.693349999994,
+        "jerk": 22518.921249999945
+      }
+    },
+    "disturbed_weighted": {
+      "contacts": 831,
+      "legal": 791,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 0,
+      "paired_p": 1.0,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23952147949999988,
+        "cmd_jerk": 8739.985499999999,
+        "jerk": 21394.512049999972
+      }
+    }
+  },
+  "confirm_scores": {
+    "fresh_legacy40": {
+      "contacts": 844,
+      "legal": 819,
+      "gains_vs_prior": 5,
+      "losses_vs_prior": 3,
+      "paired_p": 0.7265625,
+      "missing": 0,
+      "saturated": 0,
+      "p95": {
+        "step": 0.224762761,
+        "cmd_jerk": 8419.12195,
+        "jerk": 23782.51459999999
+      }
+    },
+    "fresh_prior": {
+      "contacts": 844,
+      "legal": 817,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 0,
+      "paired_p": 1.0,
+      "missing": 0,
+      "saturated": 0,
+      "p95": {
+        "step": 0.22651252049999987,
+        "cmd_jerk": 8284.437699999997,
+        "jerk": 21919.03929999999
+      }
+    },
+    "fresh_open": {
+      "contacts": 844,
+      "legal": 818,
+      "gains_vs_prior": 1,
+      "losses_vs_prior": 0,
+      "paired_p": 1.0,
+      "missing": 0,
+      "saturated": 0,
+      "p95": {
+        "step": 0.22852606249999985,
+        "cmd_jerk": 8868.871549999996,
+        "jerk": 22493.526499999924
+      }
+    },
+    "fresh_weighted": {
+      "contacts": 844,
+      "legal": 818,
+      "gains_vs_prior": 1,
+      "losses_vs_prior": 0,
+      "paired_p": 1.0,
+      "missing": 0,
+      "saturated": 0,
+      "p95": {
+        "step": 0.22852569949999985,
+        "cmd_jerk": 8587.776749999999,
+        "jerk": 22494.229199999925
+      }
+    },
+    "timed_legacy40": {
+      "contacts": 831,
+      "legal": 799,
+      "gains_vs_prior": 4,
+      "losses_vs_prior": 5,
+      "paired_p": 1.0,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.232620198,
+        "cmd_jerk": 8610.604499999998,
+        "jerk": 22253.467299999997
+      }
+    },
+    "timed_prior": {
+      "contacts": 831,
+      "legal": 800,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 0,
+      "paired_p": 1.0,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23166982849999998,
+        "cmd_jerk": 8538.930549999997,
+        "jerk": 22594.046449999998
+      }
+    },
+    "timed_open": {
+      "contacts": 831,
+      "legal": 801,
+      "gains_vs_prior": 1,
+      "losses_vs_prior": 0,
+      "paired_p": 1.0,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.2329696215,
+        "cmd_jerk": 8837.339549999988,
+        "jerk": 22996.78574999997
+      }
+    },
+    "timed_weighted": {
+      "contacts": 831,
+      "legal": 801,
+      "gains_vs_prior": 2,
+      "losses_vs_prior": 1,
+      "paired_p": 1.0,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.2315596409999999,
+        "cmd_jerk": 8493.8962,
+        "jerk": 22475.402199999993
+      }
+    },
+    "disturbed_legacy40": {
+      "contacts": 830,
+      "legal": 793,
+      "gains_vs_prior": 6,
+      "losses_vs_prior": 4,
+      "paired_p": 0.75390625,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23493499499999998,
+        "cmd_jerk": 9713.224849999999,
+        "jerk": 23485.135199999997
+      }
+    },
+    "disturbed_prior": {
+      "contacts": 829,
+      "legal": 791,
+      "gains_vs_prior": 0,
+      "losses_vs_prior": 0,
+      "paired_p": 1.0,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23778371699999987,
+        "cmd_jerk": 9467.67025,
+        "jerk": 23521.962099999997
+      }
+    },
+    "disturbed_open": {
+      "contacts": 830,
+      "legal": 796,
+      "gains_vs_prior": 5,
+      "losses_vs_prior": 0,
+      "paired_p": 0.0625,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23914092849999993,
+        "cmd_jerk": 9899.142699999999,
+        "jerk": 23520.119849999995
+      }
+    },
+    "disturbed_weighted": {
+      "contacts": 829,
+      "legal": 793,
+      "gains_vs_prior": 2,
+      "losses_vs_prior": 0,
+      "paired_p": 0.5,
+      "missing": 13,
+      "saturated": 0,
+      "p95": {
+        "step": 0.23932511799999992,
+        "cmd_jerk": 9899.17125,
+        "jerk": 22955.205899999994
+      }
+    }
+  }
+}

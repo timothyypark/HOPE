@@ -1,6 +1,9 @@
 // Drive the v2 production decoder with one packet or a gap per 20 ms tick.
 #include "a3_pingpong/pp_planner_input.hpp"
 #include "weighted.hpp"
+#ifdef NATIVE_SOLVE
+#include "resolve.hpp"
+#endif
 #include <iomanip>
 #include <iostream>
 #include <memory>
@@ -28,8 +31,20 @@ int main(int argc, char** argv) {
     }
     Weighted filter;
     const bool shortening = argc == 2 && std::string(argv[1]) == "--shortening";
-    const bool continuous = lock || shortening || (argc == 2 && std::string(argv[1]) == "--continuous");
+    bool continuous = lock || shortening || (argc == 2 && std::string(argv[1]) == "--continuous");
+#ifdef NATIVE_SOLVE
+    if (argc!=3 || std::string(argv[1])!="--resolved80") return 2;
+    NativeSolve solve(argv[2]);
+    lock=80; multiplier=2; below=80; continuous=true;
+#else
     if (argc != 1 && !continuous) return 2;
+    auto solve=[](auto& goal, const auto& velocity, double offset, bool) {
+        const double dt=std::clamp(offset,-.04,.04);
+        for (int j=0;j<3;++j) goal[j]+=velocity[j]*dt;
+        goal[2]-=4.905*dt*dt;
+        return true;
+    };
+#endif
     StreamContract contract{};
     ContinuousReceiver raw;
     if (continuous) contract.read(std::cin);
@@ -54,7 +69,10 @@ int main(int argc, char** argv) {
             if (lock) {
                 std::array<double,3> velocity{};
                 if (size) for (auto& v : velocity) if (!(std::cin >> v)) return 2;
-                filter.step(raw, now, lock, multiplier, below, velocity, now+s.control_time_to_strike_s);
+#ifdef NATIVE_SOLVE
+                if (size) for (auto& w : solve.spin) if (!(std::cin >> w)) return 2;
+#endif
+                filter.step(raw, now, lock, multiplier, below, velocity, now+s.control_time_to_strike_s, solve);
             }
             const auto& stream = lock ? filter.output : raw;
             std::cout << bool(stream.revision) << ' ' << stream.flight << ' ' << stream.revision;

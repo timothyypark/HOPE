@@ -1,0 +1,27 @@
+{
+  "trainspin": {
+    "samples": 527,
+    "max_error_mps": 0.0,
+    "roundtrip": 1.7763568394002505e-15
+  },
+  "fresh": {
+    "samples": 354,
+    "max_error_mps": 0.0,
+    "roundtrip": 4.440892098500626e-16
+  },
+  "disturbed": {
+    "samples": 321,
+    "max_error_mps": 0.0,
+    "roundtrip": 8.881784197001252e-16
+  },
+  "confirm_fresh": {
+    "samples": 354,
+    "max_error_mps": 0.0,
+    "roundtrip": 8.881784197001252e-16
+  },
+  "confirm_disturbed": {
+    "samples": 322,
+    "max_error_mps": 0.0,
+    "roundtrip": 4.440892098500626e-16
+  }
+}
