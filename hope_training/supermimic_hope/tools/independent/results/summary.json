@@ -1,0 +1,44 @@
+{
+  "total": 1200,
+  "contacts": 1135,
+  "valid_incoming": 1196,
+  "outcomes": {
+    "legal": 913,
+    "net": 35,
+    "unresolved": 97,
+    "miss": 65,
+    "wide": 64,
+    "long": 26
+  },
+  "series_with_revisions": 1200,
+  "incomplete": 0,
+  "min_height": 0.990763341956,
+  "max_tilt_rad": 0.262779314618,
+  "measured_agree": 1124,
+  "measured_total": 1135,
+  "legal": {
+    "median_absolute": {
+      "surface_velocity_error_mps": 0.28752314781268645,
+      "face_error_deg": 7.64704703673,
+      "impact_minus_plan_ms": 6.39314200026,
+      "ball_target_gap_m": 0.007778547701523804
+    },
+    "planned_if_contact": {
+      "legal": 722,
+      "long": 189,
+      "unresolved": 2
+    }
+  },
+  "contact_failure": {
+    "median_absolute": {
+      "surface_velocity_error_mps": 0.635060798763271,
+      "face_error_deg": 20.1438675006,
+      "impact_minus_plan_ms": 7.989149537065,
+      "ball_target_gap_m": 0.011474202761057914
+    },
+    "planned_if_contact": {
+      "legal": 90,
+      "long": 132
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "reference": {
+    "return_physics.yaml": "CRLF",
+    "ball_physics_ppq004_20261020.yaml": "CRLF",
+    "model21800_flight_packetizer.yaml": "CRLF",
+    "model21800_hardware.yaml": "different",
+    "a3_pingpong.xml": "CRLF",
+    "ready401.npz": "exact"
+  },
+  "first_two_each_shard_identical": true,
+  "details": {
+    "legal": 913,
+    "net": 32,
+    "short": 56,
+    "miss": 64,
+    "wide": 64,
+    "long": 26,
+    "incoming_review": 4,
+    "unresolved": 41
+  },
+  "unclamped_torque_above_limit": 43,
+  "qualified_contacts": 1132
+}

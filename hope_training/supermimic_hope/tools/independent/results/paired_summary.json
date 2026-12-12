@@ -1,0 +1,112 @@
+{
+  "seeded": {
+    "delayed": {
+      "contacts": 822,
+      "legal": 737,
+      "gains_vs_40": 0,
+      "losses_vs_40": 0
+    },
+    "20ms": {
+      "contacts": 823,
+      "legal": 738,
+      "gains_vs_40": 2,
+      "losses_vs_40": 1
+    },
+    "0ms": {
+      "contacts": 824,
+      "legal": 739,
+      "gains_vs_40": 2,
+      "losses_vs_40": 0
+    },
+    "first_only": {
+      "contacts": 600,
+      "legal": 427,
+      "gains_vs_40": 13,
+      "losses_vs_40": 323
+    }
+  },
+  "repeat": {
+    "delayed": {
+      "contacts": 822,
+      "legal": 738,
+      "gains_vs_40": 0,
+      "losses_vs_40": 0
+    },
+    "20ms": {
+      "contacts": 823,
+      "legal": 738,
+      "gains_vs_40": 1,
+      "losses_vs_40": 1
+    },
+    "0ms": {
+      "contacts": 824,
+      "legal": 739,
+      "gains_vs_40": 1,
+      "losses_vs_40": 0
+    },
+    "first_only": {
+      "contacts": 600,
+      "legal": 427,
+      "gains_vs_40": 13,
+      "losses_vs_40": 324
+    }
+  },
+  "paired": {
+    "delayed": {
+      "contacts": 822,
+      "legal": 740,
+      "gains_vs_40": 0,
+      "losses_vs_40": 0
+    },
+    "late": {
+      "contacts": 730,
+      "legal": 547,
+      "gains_vs_40": 12,
+      "losses_vs_40": 205
+    },
+    "immediate": {
+      "contacts": 822,
+      "legal": 743,
+      "gains_vs_40": 12,
+      "losses_vs_40": 9
+    },
+    "first_only": {
+      "contacts": 598,
+      "legal": 423,
+      "gains_vs_40": 13,
+      "losses_vs_40": 330
+    }
+  },
+  "cutoffs": {
+    "delayed": {
+      "contacts": 822,
+      "legal": 739,
+      "gains_vs_40": 0,
+      "losses_vs_40": 0
+    },
+    "20ms": {
+      "contacts": 823,
+      "legal": 738,
+      "gains_vs_40": 0,
+      "losses_vs_40": 1
+    },
+    "0ms": {
+      "contacts": 824,
+      "legal": 737,
+      "gains_vs_40": 0,
+      "losses_vs_40": 2
+    },
+    "first_only": {
+      "contacts": 600,
+      "legal": 425,
+      "gains_vs_40": 13,
+      "losses_vs_40": 327
+    }
+  },
+  "seeded_repeat_changed_rows": {
+    "delayed": 1,
+    "20ms": 2,
+    "0ms": 0,
+    "first_only": 0
+  }
+}

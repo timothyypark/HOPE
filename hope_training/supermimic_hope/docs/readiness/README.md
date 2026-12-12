@@ -1,5 +1,6 @@
 # Continuous racket targets · local readiness · 2026-12-11
 
+**Evaluation update.** The [independent benchmark](../../tools/independent/README.md) now supplies a working native evaluator and a 1,200-serve baseline. The ready-state hash matches exactly, and CRLF conversion accounts for the XML and three configuration hash differences. The original historical suite and v2 receiver parity remain open. The rest of this report records the initial inspection.
 **GPU smoke passed. Hold the full run.** Receiver acceptance differs and the historical SuperGate runtime is missing. No paid compute or full training was started. This report applies to the four-stroke replay launcher on branch `codex/continuous-replay-local`. The local artifact root is `/home/tpark/workspace/hope-readiness`. Its integration.txt records the commit. Run provenance preserves original temporary paths for audit.
 
 ## Reproduction
